@@ -29,28 +29,36 @@ header p {
 
 .grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
     gap: 1.5rem;
     padding: 1.5rem;
-    max-width: 1200px;
+    max-width: 1400px;
     margin: 0 auto;
 }
 
 .card {
     background: white;
-    border-radius: 8px;
+    border-radius: 12px;
     padding: 1.5rem;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(74, 25, 66, 0.12);
 }
 
 .card h2 {
     font-size: 1rem;
     margin-bottom: 1rem;
     color: #4a1942;
+    font-weight: 600;
 }
 
-canvas {
-    max-height: 250px;
+.card canvas {
+    width: 100% !important;
+    max-height: 280px;
 }
 
 footer {
