@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>东校区 · 校园数据看板</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root { --primary: #2E86AB; --primary-dark: #1a5f7a; --accent: #F18F01; --green: #6A994E; --red: #C73E1D; --purple: #A23B72; --bg: #f0f2f5; --card: #ffffff; --text: #1a1a2e; --text-light: #666; --shadow: 0 2px 8px rgba(0,0,0,0.06); }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; }
+    .container { max-width: 1200px; margin: 0 auto; padding: 0 20px; }
+    .nav-bar { background: #1a1a2e; padding: 8px 0; }
+    .nav-bar a { color: #aaa; text-decoration: none; font-size: 0.85em; margin-right: 20px; }
+    .nav-bar a.active { color: #fff; font-weight: 600; }
+    .nav-bar a:hover { color: #fff; }
+    .header { background: linear-gradient(135deg, #2E86AB 0%, #1a5f7a 100%); color: #fff; padding: 32px 0 24px; text-align: center; }
+    .header h1 { font-size: 1.7em; font-weight: 700; margin-bottom: 4px; }
+    .header .addr { opacity: 0.8; font-size: 0.85em; margin-top: 4px; }
+    .header .dept { opacity: 0.7; font-size: 0.8em; }
+    .tag { display: inline-block; background: rgba(255,255,255,0.2); padding: 2px 10px; border-radius: 10px; font-size: 0.75em; margin: 0 3px; }
+    .kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: -20px; position: relative; z-index: 1; }
+    .kpi-card { background: var(--card); border-radius: 10px; padding: 18px 14px; text-align: center; box-shadow: var(--shadow); }
+    .kpi-card .val { font-size: 1.5em; font-weight: 700; color: var(--primary); }
+    .kpi-card .lbl { font-size: 0.82em; color: var(--text-light); margin-top: 2px; }
+    .kpi-card:nth-child(2) .val { color: var(--accent); }
+    .kpi-card:nth-child(3) .val { color: var(--green); }
+    .kpi-card:nth-child(4) .val { color: var(--purple); }
+    .section { padding: 28px 0 12px; }
+    .section h2 { font-size: 1.15em; font-weight: 700; margin-bottom: 14px; padding-left: 10px; border-left: 3px solid var(--primary); }
+    .charts-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+    .chart-card { background: var(--card); border-radius: 10px; padding: 16px; box-shadow: var(--shadow); }
+    .chart-card.full { grid-column: 1 / -1; }
+    .chart-card .chart-wrap { position: relative; height: 260px; }
+    .chart-card .chart-wrap.tall { height: 300px; }
+    .chart-card .chart-wrap canvas { width: 100% !important; height: 100% !important; }
+    .table-wrap { background: var(--card); border-radius: 10px; box-shadow: var(--shadow); overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; min-width: 500px; }
+    th { background: #f0f4f8; padding: 10px 14px; text-align: left; font-weight: 600; font-size: 0.85em; color: var(--text-light); }
+    td { padding: 10px 14px; border-bottom: 1px solid #e8eaed; font-size: 0.9em; }
+    tr:last-child td { border-bottom: none; } tr:hover td { background: #fafbfd; }
+    .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
+    .insight-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .insight-card { background: var(--card); border-radius: 10px; padding: 16px; box-shadow: var(--shadow); border-top: 3px solid var(--primary); }
+    .insight-card:nth-child(2) { border-top-color: var(--accent); }
+    .insight-card:nth-child(3) { border-top-color: var(--green); }
+    .insight-card h3 { font-size: 0.95em; margin-bottom: 8px; }
+    .insight-card ul { list-style: none; padding: 0; }
+    .insight-card li { font-size: 0.85em; padding: 4px 0; border-bottom: 1px dashed #e8eaed; color: var(--text-light); }
+    .insight-card li:last-child { border-bottom: none; }
+    .insight-card li::before { content: "→ "; color: var(--primary); font-weight: 600; }
+    .footer { text-align: center; padding: 28px 0; color: var(--text-light); font-size: 0.82em; border-top: 1px solid #e8eaed; margin-top: 20px; }
+    @media (max-width: 900px) { .charts-grid,.insight-grid { grid-template-columns: 1fr; } }
+    @media (max-width: 600px) { .kpi-row { grid-template-columns: repeat(2, 1fr); } .header h1 { font-size: 1.3em; } }
+  </style>
+</head>
+<body>
+
+<div class="nav-bar">
+  <div class="container">
+    <a href="index.html">← 全校总览</a>
+    <a href="dong.html" class="active">东校区</a>
+    <a href="xi.html">西校区</a>
+  </div>
+</div>
+
+<div class="header">
+  <div class="container">
+    <h1>东校区 · 校园数据看板</h1>
+    <p class="addr">📍 南宁市西乡塘区大学东路 91 号</p>
+    <p class="dept"><span class="tag">金融系</span><span class="tag">会计系</span><span class="tag">投资与保险系</span></p>
+  </div>
+</div>
+
+<div class="container">
+  <div class="kpi-row">
+    <div class="kpi-card"><div class="val">7,162</div><div class="lbl">在校学生数</div></div>
+    <div class="kpi-card"><div class="val">5,420</div><div class="lbl">日均食堂用餐人次</div></div>
+    <div class="kpi-card"><div class="val">72%</div><div class="lbl">图书馆日均上座率</div></div>
+    <div class="kpi-card"><div class="val">5.2h</div><div class="lbl">平均报修响应时间</div></div>
+  </div>
+
+  <div class="section">
+    <h2>关键指标趋势</h2>
+    <div class="charts-grid">
+      <div class="chart-card">
+        <div class="chart-wrap"><canvas id="chart-canteen"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-wrap"><canvas id="chart-library"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-wrap"><canvas id="chart-training"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-wrap"><canvas id="chart-repair"></canvas></div>
+      </div>
+      <div class="chart-card full">
+        <div class="chart-wrap tall"><canvas id="chart-dept"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <h2>第一食堂 · 各窗口排队时长（分钟）</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>窗口</th><th>早餐 (7:00-8:30)</th><th>午餐 (11:50-12:40)</th><th>晚餐 (17:30-18:30)</th><th>高峰排队</th><th>建议</th></tr></thead>
+        <tbody>
+          <tr><td><span class="dot" style="background:#2E86AB"></span>一楼主食窗口</td><td>5</td><td>14</td><td>10</td><td>16</td><td>建议 12:20 错峰就餐</td></tr>
+          <tr><td><span class="dot" style="background:#F18F01"></span>粉面/螺蛳粉</td><td>8</td><td>10</td><td>15</td><td>20</td><td>晚餐高峰期排队最长</td></tr>
+          <tr><td><span class="dot" style="background:#6A994E"></span>麻辣烫/小炒</td><td>-</td><td>6</td><td>8</td><td>10</td><td>等待时间由制作决定</td></tr>
+          <tr><td><span class="dot" style="background:#A23B72"></span>清真窗口</td><td>3</td><td>5</td><td>4</td><td>7</td><td>整体排队较短</td></tr>
+          <tr><td><span class="dot" style="background:#C73E1D"></span>烧卤饭/盖饭</td><td>2</td><td>8</td><td>11</td><td>14</td><td>午餐/晚餐均衡</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="section">
+    <h2>东校区洞察与建议</h2>
+    <div class="insight-grid">
+      <div class="insight-card">
+        <h3>🍽️ 食堂错峰与窗口优化</h3>
+        <ul>
+          <li>午餐 12:00-12:30 一楼主窗口排队超 15 分钟</li>
+          <li>建议金融系与会计系错开下课时间（11:50/12:10）</li>
+          <li>粉面窗口晚餐排队最长，建议增设临时窗口</li>
+        </ul>
+      </div>
+      <div class="insight-card">
+        <h3>📚 图书馆与考证季</h3>
+        <ul>
+          <li>期末第 17-18 周上座率冲至 92%，座位严重不足</li>
+          <li>银行从业/初级会计考证前 2 周也是峰值</li>
+          <li>考证季可开放空置教室作为临时自习室</li>
+        </ul>
+      </div>
+      <div class="insight-card">
+        <h3>🏫 实训楼利用率不均</h3>
+        <ul>
+          <li>周一至周四电算化机房 90%+，周五骤降</li>
+          <li>空调报修占 27%，建议换季前集中检修</li>
+          <li>金融系人数多（2,400+），食堂和图书馆压力最大</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="footer">
+  <div class="container">
+    <p>广西金融职业技术学院 · 东校区 · 基于校园生活调查数据 · Chart.js 可视化</p>
+    <p style="margin-top:4px;">数据范围：2025-2026 学年秋季学期</p>
+  </div>
+</div>
+
+<script>
+// ====== 第一食堂各时段排队人数 ======
+new Chart(document.getElementById('chart-canteen'), {
+  type: 'line',
+  data: {
+    labels: ['7:00','8:00','9:00','10:00','11:00','12:00','13:00','14:00','15:00','16:00','17:00','18:00','19:00','20:00'],
+    datasets: [
+      { label: '一楼主食窗口', data: [6,14,9,3,7,38,20,4,5,8,28,22,10,5], borderColor: '#2E86AB', tension: 0.3, fill: false },
+      { label: '粉面/螺蛳粉', data: [10,18,7,2,6,24,16,3,4,7,35,30,16,7], borderColor: '#F18F01', tension: 0.3, fill: false },
+      { label: '麻辣烫/小炒', data: [0,0,0,0,4,16,8,2,0,0,18,15,8,0], borderColor: '#6A994E', tension: 0.3, fill: false },
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { title: { display: true, text: '第一食堂全天排队人数变化', font: { size: 13 } }, legend: { position: 'bottom', labels: { font: { size: 10 } } } },
+    scales: { y: { beginAtZero: true, title: { display: true, text: '排队人数' } } }
+  }
+});
+
+// ====== 图书馆上座率 ======
+new Chart(document.getElementById('chart-library'), {
+  type: 'line',
+  data: {
+    labels: ['第1周','第2周','第3周','第4周','第5周','第6周','第7周','第8周','第9周','第10周','第11周','第12周','第13周','第14周','第15周','第16周','第17周','第18周'],
+    datasets: [
+      { label: '自习上座率', data: [45,42,50,48,55,60,52,58,62,68,65,72,75,80,78,85,88,92], borderColor: '#2E86AB', backgroundColor: 'rgba(46,134,171,0.08)', fill: true, tension: 0.3 },
+      { label: '周末上座率', data: [25,22,28,30,26,32,24,30,28,35,30,38,35,40,38,45,42,50], borderColor: '#C73E1D', borderDash: [5,3], tension: 0.3, fill: false },
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { title: { display: true, text: '图书馆自习上座率趋势（主馆·500座）', font: { size: 13 } }, legend: { position: 'bottom', labels: { font: { size: 10 } } } },
+    scales: { y: { min: 0, max: 100, title: { display: true, text: '上座率 (%)' } } }
+  }
+});
+
+// ====== 实训楼使用率 ======
+new Chart(document.getElementById('chart-training'), {
+  type: 'bar',
+  data: {
+    labels: ['周一','周二','周三','周四','周五','周六','周日'],
+    datasets: [
+      { label: '电算化机房(上午)', data: [92,88,95,90,70,0,0], backgroundColor: '#2E86AB', borderRadius: 4 },
+      { label: '银行模拟实训室(下午)', data: [85,90,92,88,30,0,0], backgroundColor: '#6A994E', borderRadius: 4 },
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { title: { display: true, text: '金融实训楼 · 各实训室使用率 (%)', font: { size: 13 } }, legend: { position: 'bottom', labels: { font: { size: 10 } } } },
+    scales: { y: { min: 0, max: 100, title: { display: true, text: '使用率 (%)' } } }
+  }
+});
+
+// ====== 宿舍报修类型 ======
+new Chart(document.getElementById('chart-repair'), {
+  type: 'bar',
+  data: {
+    labels: ['水电故障', '门窗损坏', '空调问题', '网络异常', '家具维修', '卫浴堵塞'],
+    datasets: [{ label: '本学期报修次数', data: [72, 48, 95, 65, 32, 38], backgroundColor: '#2E86AB', borderRadius: 4 }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { title: { display: true, text: '宿舍报修类型统计（2025秋季学期）', font: { size: 13 } }, legend: { display: false } },
+    scales: { y: { beginAtZero: true, title: { display: true, text: '报修次数' } } }
+  }
+});
+
+// ====== 系部人数分布 ======
+new Chart(document.getElementById('chart-dept'), {
+  type: 'bar',
+  data: {
+    labels: ['金融系', '会计系', '投资与保险系'],
+    datasets: [
+      { label: '男生', data: [980, 620, 380], backgroundColor: '#2E86AB', borderRadius: 4 },
+      { label: '女生', data: [1420, 2180, 1582], backgroundColor: '#A23B72', borderRadius: 4 },
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { title: { display: true, text: '东校区各系部人数分布', font: { size: 13 } }, legend: { position: 'bottom', labels: { font: { size: 10 } } } },
+    scales: { y: { beginAtZero: true, title: { display: true, text: '人数' }, stacked: true }, x: { stacked: true } }
+  }
+});
+</script>
+</body>
+</html>
