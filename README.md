@@ -63,4 +63,6 @@ python -m http.server 8000 --bind 127.0.0.1
 
 **数据分析作品**　·　[共享单车](https://github.com/ovo-pwp/bike-share-analysis)　/　[销售预测](https://github.com/ovo-pwp/sales-forecasting)　/　[客户分层](https://github.com/ovo-pwp/ecommerce-analytics)　/　**校园看板**
 
+[![自动测试](https://github.com/ovo-pwp/campus-dashboard/actions/workflows/verify.yml/badge.svg?branch=main)](https://github.com/ovo-pwp/campus-dashboard/actions/workflows/verify.yml)
+
 <sub>MIT · OVO-PWP</sub>
