@@ -98,3 +98,7 @@ footer a{white-space:nowrap;color:var(--violet)}
   .section-title{gap:7px}
   footer.wrap{flex-wrap:wrap}
 }
+.question{background:#efedf9;border:1px solid #e6e1f7}
+.question .csv{font-size:13px;color:#fff;background:#51468d;padding:9px 16px;border-radius:22px;white-space:nowrap;font-weight:550}
+.question p{max-width:90ch;margin-top:8px}
+@media(max-width:480px){.question .csv{font-size:12px;padding:7px 11px}}

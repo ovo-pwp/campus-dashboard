@@ -3,7 +3,7 @@ const [east,west] = campuses
 const selected = campuses.find(c => c.key === document.body.dataset.page)
 const colors = ['#6655b2','#168477','#d27135','#aa517d']
 const fmt = n => Number(n).toLocaleString('zh-CN')
-const repairs = c => c.repairData.series[0].values.reduce((acc,n)=>acc+n,0)
+const repairs = reportTotal
 const totals = key => east[key]+west[key]
 const panels = document.getElementById('panels')
 document.getElementById('deck').textContent = selected
@@ -103,10 +103,12 @@ function chart(host, data, unit, mode='line', initial=data.labels.length-1) {
 }
 
 if(!selected){
-  const library=card('图书馆上座率','第 18 周，东校区自习上座率达到 92%，西校区为 88%。')
+  const library=card('图书馆上座率','')
   function showLibrary(i) {
     chart(library,{labels:east.libraryData.labels,series:campuses.map(c=>({name:c.name,values:c.libraryData.series[i].values}))},'%')
-    library.querySelector('p').textContent=i===0?'第 18 周，东校区自习上座率达到 92%，西校区为 88%。':'第 18 周，东校区周末上座率为 50%，西校区为 42%。'
+    const name = i === 0 ? '自习' : '周末'
+    const values = campuses.map(c => c.libraryData.series[i].values.at(-1))
+    library.querySelector('p').textContent = '第 18 周，东校区' + name + '上座率为 ' + values[0] + '%，西校区为 ' + values[1] + '%。'
   }
   segment(library,['自习','周末'],showLibrary)
   showLibrary(0)
@@ -115,12 +117,32 @@ if(!selected){
   compare.appendChild(group)
   function drawRows(i) {
     group.innerHTML=''
-    const rows=i===0?[['图书馆座位',campuses.map(c=>c.chairs),'座'],['日均上座率',campuses.map(c=>c.occupancy),'%'],['平均报修响应',campuses.map(c=>c.response),'小时']]:
-      [['在校学生',campuses.map(c=>c.students),'人'],['食堂日均用餐',campuses.map(c=>c.diners),'人次'],['宿舍报修',campuses.map(repairs),'次']]
+    const rows = serviceRows(campuses,i)
+    compare.querySelector('p').textContent = i === 2
+      ? '每千名在校学生的指标，便于比较不同规模的校区。'
+      : '同一指标内比较两校区，条形长度按该行较大值折算。'
     rows.forEach(row=>comparison(group,...row))
   }
-  segment(compare,['服务','规模'],drawRows)
+  segment(compare,['服务','规模','每千人'],drawRows)
   drawRows(0)
+  const normalized=serviceRows(campuses,2)[2][1]
+  const note=card('换个角度看报修','',true)
+  note.classList.add('question')
+  note.querySelector('p').textContent=
+    '东校区有 '+repairs(east)+' 次报修，西校区有 '+repairs(west)+' 次。按每千名学生折算后，东校区为 '+normalized[0]+' 次，西校区为 '+normalized[1]+' 次。这里统计的是工单，同一名学生可能提交多次。'
+  const download=document.createElement('button')
+  download.className='csv'
+  download.textContent='下载对照表 ↓'
+  download.onclick=()=>{
+    const csv=campusSummary(campuses).map(row=>row.join(',')).join('\r\n')
+    const file=new Blob(['\uFEFF',csv],{type:'text/csv;charset=utf-8'})
+    const link=document.createElement('a')
+    link.href=URL.createObjectURL(file)
+    link.download='双校区指标对照.csv'
+    link.click()
+    setTimeout(()=>URL.revokeObjectURL(link.href),1000)
+  }
+  note.querySelector('.section-title').appendChild(download)
   campuses.forEach(c=>{
     const panel=card(c.name,c.location)
     panel.querySelector('.section-title').insertAdjacentHTML('beforeend',`<a href="${c.key}.html">查看${c.name}详情 →</a>`)
@@ -130,14 +152,16 @@ if(!selected){
 } else {
   const c=selected
   const isEast=c===east
-  const flow=card(c.canteen+'排队人数',isEast?'12 点，一楼主食窗口有 38 人排队。':'12 点，自选快餐窗口有 28 人排队。')
-  chart(flow,c.canteenData,'人','line',5)
+  const noon=c.canteenData.labels.indexOf('12:00')
+  const flow=card(c.canteen+'排队人数','12 点，'+c.canteenData.series[0].name+'有 '+c.canteenData.series[0].values[noon]+' 人排队。')
+  chart(flow,c.canteenData,'人','line',noon)
   const library=card('图书馆上座率',`${isEast?'主馆':'分馆'}共 ${c.chairs} 座，下图展示 18 个教学周的两组上座率。`)
   chart(library,c.libraryData,'%')
   const training=card('实训室使用率','对照同一实训室在不同工作日的使用情况。周末数值按原表展示。')
   chart(training,c.trainingData,'%','bar',4)
-  const maintenance=card('宿舍报修类型',isEast?'共 350 次报修，其中空调问题 95 次，约占 27.1%。':'共 311 次报修，其中网络异常 98 次，约占 31.5%。')
-  chart(maintenance,c.repairData,'次','bar',2)
+  const most=peak(c.repairData.series[0].values)
+  const maintenance=card('宿舍报修类型','共 '+repairs(c)+' 次报修，其中'+c.repairData.labels[most.index]+' '+most.value+' 次，约占 '+(100*most.value/repairs(c)).toFixed(1)+'%。')
+  chart(maintenance,c.repairData,'次','bar',most.index)
   const groups=card('系部人数','按系部查看人数与原表中的男女生分布。')
   const [boys,girls]=c.deptData.series
   groups.insertAdjacentHTML('beforeend',table(['系部','男生','女生','合计'],c.deptData.labels.map((name,i)=>[name,fmt(boys.values[i]),fmt(girls.values[i]),fmt(boys.values[i]+girls.values[i])])))

@@ -33,6 +33,10 @@
 | 宿舍报修 | 350 次 | 311 次 |
 | 平均报修响应 | 5.2 小时 | 6.5 小时 |
 
+## 校区大小会影响判断吗？
+
+按工单总数看，东校区更多。切到「每千人」后，东校区每千名学生约有 **48.9 次**报修，西校区为 **58.9 次**。同一名学生可能多次报修，因此这个指标描述的是相对工单量。总览页可以下载包含三种口径的 CSV 对照表。
+
 ## 数据与方法
 
 [双校区总览](https://ovo-pwp.github.io/campus-dashboard/)　·　[东校区详情](https://ovo-pwp.github.io/campus-dashboard/dong.html)　·　[西校区详情](https://ovo-pwp.github.io/campus-dashboard/xi.html)
@@ -51,7 +55,9 @@ python -m http.server 8000 --bind 127.0.0.1
 
 打开 [本机看板](http://127.0.0.1:8000/)，通过顶部导航在三个页面之间切换。
 
-[数据样例](assets/data.js) · [图表与交互](assets/campus.js) · [页面样式](assets/campus.css) · [数据说明](docs/analysis.md)
+如需核对人数、18 周序列和导出值，安装 Node.js 20 或以上版本后运行 `node --test`。
+
+[数据样例](assets/data.js) · [换算公式](assets/indicators.js) · [图表与交互](assets/campus.js) · [页面样式](assets/campus.css) · [数据说明](docs/analysis.md)
 
 ---
 
